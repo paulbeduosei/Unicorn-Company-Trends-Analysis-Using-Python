@@ -185,7 +185,7 @@ plt.xlabel("Quarter number")
 plt.ylabel("Average valuation (billions of dollars)")
 
 # Set the title.
-plt.title("Average valuation of companies that became unicorns per quarter in 2020 vs. 2021")
+plt.title("Average valuation of companies that became unicorns per quarter in 2021 vs. 2022")
 
 # Display the plot.
 plt.show()
