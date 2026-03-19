@@ -1,0 +1,191 @@
+import pandas as pd
+import numpy as np
+import seaborn as sns
+import matplotlib.pyplot as plt
+companies = pd.read_csv("Unicorn_Companies.csv")
+companies.head(10)
+companies.shape
+companies.drop_duplicates().shape
+companies.info()
+
+### Display each unique year that occurs in the dataset
+# along with the number of companies that were founded in each unique year.
+
+companies.sort_values(by = 'Year Founded', ascending = False).head(10)
+
+companies.value_counts('Year Founded')
+
+# Plot a histogram of the Year Founded feature.
+sns.histplot(data= companies, x = 'Year Founded')
+plt.title('Year Founded histogram');
+
+# Convert the `Date Joined` column to datetime.
+# Update the column with the converted values.
+
+companies['Date Joined'] = pd.to_datetime(companies['Date Joined'])
+
+# Display the data types of the columns in `companies`
+# to confirm that the update actually took place.
+
+companies.dtypes
+
+# Obtain the names of the months when companies gained unicorn status.
+# Use the result to create a `Month Joined` column.
+
+companies['Month Joined'] = companies['Date Joined'].dt.month_name()
+
+# Display the first few rows of `companies`
+# to confirm that the new column did get added.
+
+companies.head(10)
+
+# Determine how many years it took for companies to reach unicorn status.
+# Use the result to create a `Years To Join` column.
+
+companies["Years To Join"] = companies["Date Joined"].dt.year - companies["Year Founded"]
+
+# Display the first few rows of `companies` to confirm that the new column did get added.
+
+companies.head()
+
+companies_2022 = companies[companies["Date Joined"].dt.year == 2022]
+
+# Display the first few rows of the subset to confirm that it was created.
+
+companies_2022.head()
+
+# Insert a new column "Week Joined" at position 3 in companies_2022.
+# The column contains the ISO week (format: 'YYYY-Www') when each company joined.
+# If the column already exists, it will be overwritten.
+
+companies_2022.insert(3, "Week Joined", companies_2022["Date Joined"].dt.strftime('%Y-W%V'), True)
+
+# Group the companies_2022 DataFrame by "Week Joined" and count the number of companies per week.
+# Reset the index to turn the groupby object into a DataFrame.
+# Rename the "Company" column to "Company Count" for clarity.
+companies_by_week_2022 = companies_2022.groupby(by="Week Joined")["Company"].count().reset_index().rename(columns={"Company":"Company Count"})
+
+# Display the first few rows of the new DataFrame to confirm that it was created
+
+companies_by_week_2022.head()
+
+companies_2021 = companies[companies["Date Joined"].dt.year == 2021]
+
+# Concatenate the new subset with the subset that you defined previously.
+# Use errors='ignore' to avoid KeyError if 'Week Joined' is not present
+companies_2021_2022 = pd.concat([companies_2022, companies_2021.drop(columns="Week Joined", errors='ignore')])
+
+# Add `Quarter Joined` column to `companies_2022`.
+companies_2021_2022["Quarter Joined"] = companies_2021_2022["Date Joined"].dt.to_period('Q').dt.strftime('%Y-Q%q')
+
+# Convert the `Valuation` column to numeric by removing `$` and `B` and casting each value to data type `float`.
+companies_2021_2022["Valuation"] =  companies_2021_2022["Valuation"].str.strip("$B").astype(float)
+
+# Group `companies_2021_2022` by `Quarter Joined`, 
+# Aggregate by computing average `Valuation` of companies that joined per quarter of each year.
+# Save the resulting DataFrame in a new variable.
+companies_by_quarter_2021_2022 = companies_2021_2022.groupby(by="Quarter Joined")["Valuation"].mean().reset_index().rename(columns={"Valuation":"Average Valuation"})
+
+# Display the first few rows of the new DataFrame to confirm that it was created.
+companies_by_quarter_2021_2022.head()
+
+# Define a list that contains months in chronological order.
+month_order = ["January", "February", "March", "April", "May", "June",
+               "July", "August", "September", "October", "November", 
+               "December"]
+
+# Print out the list to confirm it is correct.
+print(month_order)
+
+sns.boxplot(x=companies['Month Joined'], 
+            y=companies['Years To Join'], 
+            order=month_order, 
+            showfliers=False)
+
+# Set the title of the plot.
+
+### YOUR CODE HERE ###
+
+plt.title('Distribution of years to become unicorn with respect to month joined')
+
+# Rotate labels on the x-axis as a way to avoid overlap in the positions of the text. 
+
+### YOUR CODE HERE ###
+
+plt.xticks(rotation=45, horizontalalignment='right')
+
+# Display the plot.
+
+### YOUR CODE HERE ###
+
+plt.show()
+
+# Set the size of the plot.
+plt.figure(figsize=(10,6))
+
+# Create bar plot to visualize the average number of years it took companies to reach unicorn status 
+# with respect to when they were founded.
+# Plot data from the `companies` DataFrame.
+sns.barplot(x=companies["Year Founded"], y=companies["Years To Join"], ci=False)
+
+# Set title
+plt.title("Bar plot of years to join with respect to year founded")
+
+# Set x-axis label
+plt.xlabel("Year founded")
+
+# Set y-axis label
+plt.ylabel("Years to join unicorn status")
+
+# Rotate the labels on the x-axis as a way to avoid overlap in the positions of the text.  
+plt.xticks(rotation=45, horizontalalignment='right')
+
+# Display the plot.
+plt.show()
+
+plt.figure(figsize = (20, 5))
+
+# Create bar plot to visualize number of companies that joined per interval for the year of interest.
+plt.bar(x=companies_by_week_2022['Week Joined'],height=companies_by_week_2022['Company Count'])
+plt.plot()
+
+# Set the x-axis label.
+plt.xlabel("Week number")
+
+# Set the y-axis label.
+plt.ylabel("Number of companies")
+
+# Set the title.
+plt.title("Number of companies that became unicorns per week in 2022")
+
+# Rotate the labels on the x-axis as a way to avoid overlap in the positions of the text.  
+plt.xticks(rotation = 45, horizontalalignment='right', fontsize=8)
+
+# Display the plot.
+plt.show()
+
+# Using slicing, extract the year component and the time interval that you specified, 
+# and save them by adding two new columns into the subset. 
+companies_by_quarter_2021_2022['Quarter Number'] = companies_by_quarter_2021_2022['Quarter Joined'].str[-2:]
+companies_by_quarter_2021_2022['Year Joined'] = companies_by_quarter_2021_2022['Quarter Joined'].str[:4]
+
+# Set the size of the plot.
+plt.figure(figsize = (10, 5))
+
+# Create a grouped bar plot.
+sns.barplot(x=companies_by_quarter_2021_2022['Quarter Number'],
+            y=companies_by_quarter_2021_2022['Average Valuation'],
+            hue=companies_by_quarter_2021_2022['Year Joined'])
+plt.plot()
+
+# Set the x-axis label.
+plt.xlabel("Quarter number")
+
+# Set the y-axis label.
+plt.ylabel("Average valuation (billions of dollars)")
+
+# Set the title.
+plt.title("Average valuation of companies that became unicorns per quarter in 2020 vs. 2021")
+
+# Display the plot.
+plt.show()
