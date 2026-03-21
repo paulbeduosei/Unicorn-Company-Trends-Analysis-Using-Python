@@ -281,4 +281,14 @@ national_valuations = df_companies.groupby(['Country/Region'])['valuation_num'].
 
 # Print the top 15 values of the DataFrame.
 national_valuations.head(15)
+
+mask = ~national_valuations['Country/Region'].isin(['United States', 'China', 'India', 'United Kingdom'])
+national_valuations_no_big4 = national_valuations[mask]
+print(national_valuations_no_big4.head())
+
+sns.barplot(data=national_valuations_no_big4.head(20),
+            y='Country/Region',
+            x='valuation_num')
+plt.title('Top 20 non-big-4 countries by total company valuation')
+plt.show();
 #########################################################################################
