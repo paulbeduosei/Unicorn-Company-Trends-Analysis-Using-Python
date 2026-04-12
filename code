@@ -291,4 +291,103 @@ sns.barplot(data=national_valuations_no_big4.head(20),
             x='valuation_num')
 plt.title('Top 20 non-big-4 countries by total company valuation')
 plt.show();
-#########################################################################################
+####################################################################################################################
+
+############################ Validating and Cleaning Unicorn Dataset ###############################################
+# Import libraries and packages.
+
+import pandas as pd
+import numpy as np
+import seaborn as sns
+import matplotlib.pyplot as plt
+# Run this cell so pandas displays all columns
+pd.set_option('display.max_columns', None)
+companies = pd.read_csv('Modified_Unicorn_Companies.csv')
+
+# Display the first five rows.
+companies.head(5) 
+
+# Display the data types of the columns.
+companies.dtypes
+
+# Applying necessary datatype conversions.
+companies['Date Joined'] = pd.to_datetime(companies['Date Joined'])
+
+# Create the column Years To Unicorn.
+companies['Years To Unicorn'] = companies['Date Joined'].dt.year - companies['Year Founded']
+
+# Identify and correct the issue with Years To Unicorn.
+companies.describe()
+
+# Isolate any rows where `Years To Unicorn` is negative
+companies[companies['Years To Unicorn']< 0]
+
+# Replace InVision's `Year Founded` value with 2011 since you found the actual year on google
+companies.loc[companies['Company'] == 'InVision', 'Year Founded'] = 2011
+
+# Recalculate all values in the `Years To Unicorn` column
+companies['Years To Unicorn'] = companies['Date Joined'].dt.year - companies['Year Founded']
+
+# Verify that there are no more negative values in the column for InVision
+companies[companies['Company'] == 'InVision']
+
+# List provided by the company of the expected industry labels in the data
+industry_list = ['Artificial intelligence', 'Other','E-commerce & direct-to-consumer', 'Fintech',\
+       'Internet software & services','Supply chain, logistics, & delivery', 'Consumer & retail',\
+       'Data management & analytics', 'Edtech', 'Health', 'Hardware','Auto & transportation', \
+        'Travel', 'Cybersecurity','Mobile & telecommunications']
+
+# Check which values are in `Industry` but not in `industry_list`
+
+set(companies['Industry'])-set(industry_list)
+
+# 1. Create `replacement_dict`
+
+replacement_dict = {'Artificial Intelligence':'Artificial intelligence',
+                    'Data management and analytics':'Data management & analytics',
+                    'FinTech':'Fintech'}
+
+# 2. Replace the incorrect values in the `Industry` column
+
+companies['Industry'] = companies['Industry'].replace(replacement_dict)
+
+# 3. Verify that there are no longer any elements in `Industry` that are not in `industry_list`
+
+set(companies['Industry'])-set(industry_list)
+
+# Handling duplicate rows
+# Isolate rows of all companies that have duplicates
+companies[companies.duplicated(subset = ['Company'], keep=False)]
+
+# Drop rows of duplicate companies after their first occurrence
+companies = companies.drop_duplicates(subset = ['Company'], keep='first')
+
+# Create new `High Valuation` column
+companies['High Valuation']= pd.qcut(companies['Valuation'], 2, labels = ['Low','High'])
+
+# Create numeric `Continent Number` column
+
+Continent_dict = {'North America':1,
+                    'Asia':2,
+                    'Europe':3,
+                    'South America':4,
+                    'Oceania':5,
+                     'Africa':6}
+
+companies['Continent'] = companies['Continent'].replace(Continent_dict)
+companies.head()
+
+# Create `Country/Region Numeric` column
+# Create numeric categories for Country/Region
+
+companies['Country/Region Numeric'] = companies['Country/Region'].astype('category').cat.codes
+
+# Create dummy variables with Industry values
+industry_encoded = pd.get_dummies(companies['Industry'])
+
+# Combine `companies` DataFrame with new dummy Industry columns
+companies = pd.concat([companies, industry_encoded], axis=1)
+
+companies.head()
+
+#################################################################################################################
